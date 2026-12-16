@@ -32,3 +32,33 @@
 - `notes/FEATURE_MAP.md`의 `reservations/views.py` 기재는 열어 보지 못했다(추측). `test_3_ids.py` 통과로 ID 어긋남이 없다는 것만 확인했다.
 - 서머타임이 있는 시간대의 `make_aware` 동작은 확인하지 못했다(추측). 서울은 서머타임이 없다.
 - 측정은 커밋 전(`fixed-2-dirty`) 상태에서 했다.
+
+---
+
+# 두 번째 리뷰 (code-review 절차 · 범위 fixed-2..HEAD(dc4bddd) · 문제 3 담당 서브에이전트)
+
+**결론: 필수 수정 없음.** 앱 코드 변경은 `reservations/views.py` 한 파일(+9/-2)이고, 범위 · 업무 규칙 · 제약 · 완료 조건을 모두 지킨다. 그 밖에 바뀐 것은 `notes/review-2.md` · `notes/review-3.md`와 CONTRACT-3 「문제 기록」 절뿐이다.
+
+## 근거 (직접 확인)
+
+- 수정 파일이 CONTRACT-3 「수정 파일」(`reservations/views.py`)과 같다.
+- RP1: 51행을 `pickup_date.weekday() == setting.closed_weekday`로 바꿨다. 모델 규약(0=월요일)과 맞고 안내 문구는 그대로다.
+- RP6: 한도 합계를 시각 동일 조건에서 서울 날짜 구간(그날 00:00 이상, 다음 날 00:00 미만)으로 바꿨다. 한도값과 거절 문구는 그대로다.
+- 제약 1: if/elif 순서 그대로. 제약 2·3: 저장 · 알림 코드, 안내 문구, 설정 숫자는 건드리지 않았다.
+- `check.py 3`: `[회귀 테스트] 8개 중 8개 통과` · `[재현 테스트] 2개 중 2개 통과` · `test_3_ids.py — 2개 중 2개 통과`.
+- `notes/FEATURE_MAP.md`는 이번 diff에 변경이 없다. 수정 파일이 이미 `reservations/views.py`로 매핑돼 있고 공용이 아니라 어긋나지 않는다고 본다.
+
+## 지적
+
+| 구분 | 파일:줄 | 무엇이 문제인가 | 고칠 방법 |
+|---|---|---|---|
+| 필수 수정 | 없음 | 없음 | 없음 |
+| 참고 | `reservations/views.py:65-69` | 하루 범위를 `make_aware`로 만든다. 현재 시간대(Asia/Seoul, `bakery/settings.py:59`)를 쓰므로 RP6의 서울 날짜 기준과 맞는다. 이 가정에 기대고 있다는 점만 적는다 | 조치 불필요 |
+| 참고 | `reservations/views.py:65-69` | `pickup_date`로 하루 범위를 다시 계산한다. `pickup_at`에서 서울 날짜를 구해 쓰면 중복이 줄지만 지금 방식도 맞다 | 선택 사항 |
+
+## 확인하지 못한 것
+
+- `[범위]` 줄은 `--label after`에서만 나오고 결과 파일을 덮어써서 돌리지 않았다. `git diff`로 대신했다.
+- `check.py all` · `mutate.py 3` · `manage.py test` 전체는 돌리지 않았다(추측: 바뀐 파일이 하나라 다른 문제 영향 가능성은 낮다). 메인 대화는 앞서 `check.py all`과 `manage.py test` 전체 통과를 확인했다.
+- 요청서의 세 경우를 서버에서 눌러 보지 않았다(테스트 결과만 근거).
+- DST 같은 시간대 전환 경계는 확인하지 않았다(Asia/Seoul에는 DST가 없다고 추측).

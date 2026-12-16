@@ -22,3 +22,31 @@
 - 설정에 없는 등급이면 `discount_rate`가 `KeyError`를 낸다(추측). `set_tier`가 `TIERS`만 받아 지금 경로로는 닿지 않고, 수정 전에도 같은 구조였다.
 - 15%로 바꾼 실제 서버 화면은 열어 보지 않았다(G1의 `override_settings` 결과만 확인).
 - 측정은 커밋 전(`baseline-2-dirty`) 상태에서 했다.
+
+---
+
+# 두 번째 리뷰 (code-review 절차 · 범위 baseline-2..fixed-2 · 문제 2 담당 서브에이전트)
+
+**결론: 필수 수정 없음.** 변경이 「수정 파일」 3개 안에만 있고, P1~P4와 제약 1~4를 지키며, 완료 조건을 충족한다.
+
+## 근거 (직접 확인)
+
+- 바뀐 파일 3개(`catalog/shop_views.py` · `catalog/templatetags/member.py` · `templates/partials/header_extra.html`)는 「원인 분석 추천안」의 수정 파일과 같다. 그 밖에 바뀐 것은 CONTRACT-2 「문제 기록」 절뿐이라 위반이 아니다.
+- `check.py 2`: `[회귀 테스트] 7개 중 7개 통과` · `[재현 테스트] 3개 중 3개 통과` · `test_2_ids.py — 11개 중 11개 통과` · `[영향 범위] … 테스트가 없는 기능 0개`.
+- P2/P3: 상세 · 장바구니 · 주문이 모두 `member_price`(`member.py:25-30`)를 쓴다. P1: 할인율 0이면 정가. P4: 배너가 `{{ member_tier|discount_rate }}`(`header_extra.html:12`). 제약 1·2: 설정 참조 `member.py:20` 한 곳. 제약 3: `bakery/settings.py:69` 그대로. 제약 4: 금액 표시 템플릿 그대로.
+
+## 지적
+
+| 구분 | 파일:줄 | 무엇이 문제인가 | 고칠 방법 |
+|---|---|---|---|
+| 필수 수정 | 없음 | 없음 | 없음 |
+| 참고 | `catalog/shop_views.py:7` | 뷰가 `templatetags` 모듈에서 함수를 가져와 필터 모듈이 계산 로직의 자리가 됐다. 파일 추가 없이 범위를 지킨 선택의 결과다. | 지금은 그대로. 파일 추가가 허용되면 `catalog/pricing.py`로 옮길 수 있다 |
+| 참고 | `catalog/templatetags/member.py:27-28` | `if not rate: return price`는 일반 등급이 10원 버림을 받지 않게 P1을 명시적으로 지킨다. 분기는 올바르다 | 조치 불필요(docstring에 이유가 있다) |
+| 참고 | `catalog/shop_views.py` `cart_view` · `order_create` | 모르는 등급이 세션에 있으면 `discount_rate`가 KeyError를 낸다. `set_tier`가 `TIERS`만 받아 정상 경로에서는 나오지 않고, 수정 전 상세 뷰도 같았다 | 조치 불필요 |
+
+## 확인하지 못한 것
+
+- 서버를 띄워 화면에서 직접 확인하지 않았다(검사 명령 결과만 근거).
+- `--label after`의 `[범위]`는 결과 파일을 덮어써서 돌리지 않고 `git diff --stat`로 대신했다.
+- 15% 설정의 실제 운영 화면은 보지 않았다(G1의 `override_settings` 5/5만).
+- `notes/FEATURE_MAP.md` 갱신 여부는 보지 않았다(추측: 이 커밋에 `notes/` 변경 없음).
